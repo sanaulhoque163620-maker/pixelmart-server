@@ -6,37 +6,31 @@ dotenv.config();
 const uri = process.env.MONGODB_URI;
 const dbName = process.env.DB_NAME || "pixelmartDB";
 
-let client;
-let dbInstance;
-let connectingPromise = null;
+const client = new MongoClient(uri, {
+  serverApi: {
+    version: ServerApiVersion.v1,
+    strict: false,
+    deprecationErrors: true,
+  },
+});
+
+let isConnected = false;
+let connectPromise = null;
 
 export const connectDB = async () => {
-  if (dbInstance) return dbInstance;
-  if (connectingPromise) return connectingPromise;
-
-  connectingPromise = (async () => {
-    client = new MongoClient(uri, {
-      serverApi: {
-        version: ServerApiVersion.v1,
-        strict: false,
-        deprecationErrors: true,
-      },
+  if (isConnected) return client.db(dbName);
+  if (!connectPromise) {
+    connectPromise = client.connect().then(async () => {
+      isConnected = true;
+      await createIndexes(client.db(dbName));
     });
-
-    await client.connect();
-    dbInstance = client.db(dbName);
-    await createIndexes(dbInstance);
-    return dbInstance;
-  })();
-
-  return connectingPromise;
+  }
+  await connectPromise;
+  return client.db(dbName);
 };
 
-export const getDB = async () => {
-  if (!dbInstance) {
-    return await connectDB();
-  }
-  return dbInstance;
+export const getDB = () => {
+  return client.db(dbName);
 };
 
 const createIndexes = async (db) => {
