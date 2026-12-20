@@ -28,11 +28,13 @@ app.use(
         callback(null, process.env.CLIENT_URL);
       }
     },
+
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "Cookie"],
   })
 );
+app.options("*", cors()); 
 
 app.all("/api/auth/*splat", toNodeHandler(auth));
 
