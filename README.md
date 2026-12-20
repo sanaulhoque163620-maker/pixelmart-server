@@ -4,8 +4,8 @@
 PixelMart is a multi-vendor digital product marketplace where independent creators publish and sell digital assets (website templates, UI kits, source code, illustrations, e-books, and presentation decks), and buyers securely purchase and download them.
 
 ## Live URLs
-- **Live Frontend URL:** `https://vercel.app`
-- **Live Backend API URL:** `https://vercel.app`
+- **Live Frontend URL:** `https://pixelmart-client-xi.vercel.app`
+- **Live Backend API URL:** `https://pixelmart-server-silk.vercel.app`
 
 ## Demo Credentials
 - **Admin 1:** `admin@pixelmart.com` / `Admin123`
