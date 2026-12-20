@@ -50,7 +50,7 @@ app.use(async (req, res, next) => {
     next(err);
   }
 });
-
+app.use("/api/auth", toNodeHandler(auth));
 app.use("/api/users", userRoutes);
 app.use("/api/sellers", sellerRoutes);
 app.use("/api/products", productRoutes);
