@@ -34,7 +34,7 @@ app.use(
     allowedHeaders: ["Content-Type", "Authorization", "Cookie"],
   })
 );
-app.options("*", cors()); 
+
 
 app.all("/api/auth/*splat", toNodeHandler(auth));
 
