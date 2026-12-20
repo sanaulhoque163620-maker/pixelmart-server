@@ -1,52 +1,58 @@
-import dns from "node:dns";
 import { MongoClient, ServerApiVersion } from "mongodb";
 import dotenv from "dotenv";
 
-dns.setServers(["8.8.8.8", "8.8.4.4"]);
 dotenv.config();
 
 const uri = process.env.MONGODB_URI;
-const dbName = process.env.DB_NAME || "pixelmart";
+const dbName = process.env.DB_NAME || "pixelmartDB";
 
-const client = new MongoClient(uri, {
-  serverApi: {
-    version: ServerApiVersion.v1,
-    strict: false,
-    deprecationErrors: true,
-  },
-});
-
-let dbInstance = null;
+let client;
+let dbInstance;
+let connectingPromise = null;
 
 export const connectDB = async () => {
   if (dbInstance) return dbInstance;
-  await client.connect();
-  dbInstance = client.db(dbName);
-  await createIndexes(dbInstance);
-  return dbInstance;
+  if (connectingPromise) return connectingPromise;
+
+  connectingPromise = (async () => {
+    client = new MongoClient(uri, {
+      serverApi: {
+        version: ServerApiVersion.v1,
+        strict: false,
+        deprecationErrors: true,
+      },
+    });
+
+    await client.connect();
+    dbInstance = client.db(dbName);
+    await createIndexes(dbInstance);
+    return dbInstance;
+  })();
+
+  return connectingPromise;
 };
 
-export const getDB = () => {
+export const getDB = async () => {
   if (!dbInstance) {
-    throw new Error("Database not initialized");
+    return await connectDB();
   }
   return dbInstance;
 };
 
-export const getMongoClient = () => client;
-
 const createIndexes = async (db) => {
-  const products = db.collection("products");
-  const orders = db.collection("orders");
-  const reviews = db.collection("reviews");
-  const users = db.collection("user");
-
-  await products.createIndex({ title: "text", shortDescription: "text", tags: "text" });
-  await products.createIndex({ status: 1, category: 1, price: 1 });
-  await products.createIndex({ status: 1, totalSales: -1 });
-  await products.createIndex({ sellerId: 1 });
-  await orders.createIndex({ buyerId: 1, createdAt: -1 });
-  await orders.createIndex({ transactionId: 1 });
-  await reviews.createIndex({ productId: 1, buyerId: 1 });
-  await users.createIndex({ email: 1 }, { unique: true });
+  try {
+    await db.collection("products").createIndex(
+      { title: "text", shortDescription: "text", sellerName: "text", tags: "text" },
+      { name: "product_text_search" }
+    );
+    await db.collection("products").createIndex({ category: 1, status: 1, price: 1 });
+    await db.collection("products").createIndex({ sellerId: 1, createdAt: -1 });
+    await db.collection("orders").createIndex({ buyerId: 1, createdAt: -1 });
+    await db.collection("orders").createIndex({ "items.sellerId": 1, paymentStatus: 1 });
+    await db.collection("reviews").createIndex({ productId: 1, createdAt: -1 });
+    await db.collection("user").createIndex({ email: 1 }, { unique: true });
+    await db.collection("user").createIndex({ role: 1, status: 1 });
+  } catch (err) {
+    console.warn("Index creation warning:", err.message);
+  }
 };
