@@ -21,10 +21,16 @@ const port = process.env.PORT || 5000;
 
 app.use(
   cors({
-    origin: [process.env.CLIENT_URL, "http://localhost:3000"],
+    origin: (origin, callback) => {
+      if (!origin || origin.includes("localhost") || origin.endsWith(".vercel.app")) {
+        callback(null, true);
+      } else {
+        callback(null, process.env.CLIENT_URL);
+      }
+    },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "Cookie"],
   })
 );
 

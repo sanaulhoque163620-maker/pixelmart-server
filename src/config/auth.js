@@ -1,54 +1,71 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
-import { connectDB } from "./db.js";
+import { getDB } from "./db.js";
 import dotenv from "dotenv";
 
 dotenv.config();
 
-const db = await connectDB();
+const db = await getDB();
 
 export const auth = betterAuth({
   database: mongodbAdapter(db),
   secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BETTER_AUTH_URL,
-  trustedOrigins: [process.env.CLIENT_URL],
+  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:5000",
+  trustedOrigins: [
+    "http://localhost:3000",
+    "https://vercel.app",
+    process.env.CLIENT_URL,
+  ].filter(Boolean),
+  advanced: {
+    defaultCookieAttributes: {
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      secure: process.env.NODE_ENV === "production",
+    },
+  },
   emailAndPassword: {
     enabled: true,
-    requireEmailVerification: false,
+    minPasswordLength: 6,
   },
   socialProviders: {
     google: {
-      clientId: process.env.GOOGLE_CLIENT_ID || "",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
+      clientId: process.env.GOOGLE_CLIENT_ID || "placeholder_google_client_id",
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "placeholder_google_client_secret",
     },
   },
   user: {
     additionalFields: {
       role: {
         type: "string",
+        required: false,
         defaultValue: "Buyer",
         input: false,
       },
       status: {
         type: "string",
-        defaultValue: "active",
+        required: false,
+        defaultValue: "Active",
         input: false,
-      },
-      phone: {
-        type: "string",
-        defaultValue: "",
       },
       bio: {
         type: "string",
+        required: false,
         defaultValue: "",
       },
-      wishlist: {
+      phone: {
         type: "string",
-        defaultValue: "[]",
+        required: false,
+        defaultValue: "",
       },
       isVerifiedSeller: {
         type: "boolean",
+        required: false,
         defaultValue: false,
+        input: false,
+      },
+      wishlist: {
+        type: "string[]",
+        required: false,
+        defaultValue: [],
         input: false,
       },
     },
